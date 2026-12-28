@@ -1,0 +1,1225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GS2.7.7-rc.1 2026.03.03 12:00-60-ZT-60V Security</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gcs-bg: #141619;
+      --gcs-panel: #1b1d20;
+      --gcs-panel-2: #23262a;
+      --gcs-border: #30343a;
+      --gcs-text: #d7dce2;
+      --gcs-muted: #8b949e;
+      --gcs-green: #22c55e;
+      --gcs-orange: #f59e0b;
+      --gcs-red: #ef4444;
+      --gcs-blue: #2563eb;
+      --gcs-cyan: #22d3ee;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0f12;
+      color: var(--gcs-text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #141619; }
+    ::-webkit-scrollbar-thumb { background: #383e47; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+
+    /* Monitor container layouts */
+    #desktop-stage {
+      display: flex;
+      width: 100vw;
+      height: calc(100vh - 34px - 36px); /* top switcher + bottom taskbar */
+      overflow: hidden;
+    }
+    .monitor {
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      flex: 1 1 50%;
+      min-width: 0;
+    }
+    #monitor-left {
+      border-right: 2px solid #050607;
+      background: #141619;
+    }
+    #monitor-right {
+      background:
+        radial-gradient(circle at 75% 45%, rgba(56, 189, 248, 0.35), transparent 45%),
+        radial-gradient(circle at 68% 58%, rgba(14, 165, 233, 0.25), transparent 40%),
+        linear-gradient(125deg, #001f3f 0%, #004e92 48%, #0078d4 75%, #003a6d 100%);
+    }
+
+    /* View mode overrides */
+    body.view-left #monitor-right { display: none; }
+    body.view-left #monitor-left { flex: 1 1 100%; border-right: none; }
+    body.view-right #monitor-left { display: none; }
+    body.view-right #monitor-right { flex: 1 1 100%; }
+
+    /* Right monitor subtle Windows 10 geometric light shards */
+    .win10-rays {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.22;
+      background:
+        linear-gradient(112deg, transparent 42%, rgba(255,255,255,0.22) 42.3%, transparent 56%),
+        linear-gradient(108deg, transparent 53%, rgba(125,211,252,0.35) 53.3%, transparent 67%),
+        linear-gradient(96deg, transparent 60%, rgba(255,255,255,0.18) 60.2%, transparent 74%);
+    }
+
+    /* GCS Draggable Sub-Windows */
+    .gcs-win {
+      position: absolute;
+      background: var(--gcs-panel);
+      border: 1px solid #3c4149;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      border-radius: 2px;
+      overflow: hidden;
+      font-size: 10px;
+      line-height: 1.25;
+    }
+    .gcs-win-title {
+      background: #23262a;
+      border-bottom: 1px solid #30343a;
+      height: 22px;
+      padding: 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: move;
+      font-size: 10px;
+      color: #e2e8f0;
+      flex-shrink: 0;
+    }
+    .gcs-win-controls span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 16px;
+      color: #9ca3af;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .gcs-win-controls span:hover { background: #374151; color: #fff; }
+    .gcs-win-controls span.close:hover { background: #dc2626; color: #fff; }
+
+    /* Dense data cells */
+    .kv-label { color: #9aa3b2; white-space: nowrap; }
+    .kv-val {
+      background: #141619;
+      border: 1px solid #2d3239;
+      color: #e5e7eb;
+      padding: 1px 4px;
+      border-radius: 1px;
+      min-width: 34px;
+      text-align: left;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .kv-val.ok { color: #4ade80; border-color: #166534; background: #0b2214; }
+    .kv-val.warn { color: #fbbf24; border-color: #854d0e; background: #261a06; }
+    .kv-val.err { color: #f87171; border-color: #7f1d1d; background: #2a0c0c; }
+
+    .sec-title {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      border-bottom: 1px solid #2d3239;
+      padding-bottom: 1px;
+      margin-bottom: 3px;
+      margin-top: 3px;
+    }
+
+    /* Action command buttons */
+    .cmd-btn {
+      background: rgba(35, 38, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #e5e7eb;
+      border-radius: 3px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 8.5px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .cmd-btn:hover {
+      background: rgba(59, 130, 246, 0.35);
+      border-color: #60a5fa;
+      color: #fff;
+    }
+    .cmd-btn:active { transform: scale(0.96); }
+
+    /* Sidebar icon button */
+    .side-btn {
+      width: 100%;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #9ca3af;
+      font-size: 8px;
+      cursor: pointer;
+      border-left: 2px solid transparent;
+      transition: background 0.12s, color 0.12s;
+    }
+    .side-btn:hover, .side-btn.active {
+      background: #23262a;
+      color: #f3f4f6;
+      border-left-color: #3b82f6;
+    }
+
+    /* Taskbar */
+    #taskbar {
+      height: 36px;
+      background: #101215;
+      border-top: 1px solid #262930;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 10.5px;
+      color: #e5e7eb;
+    }
+    .tb-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      cursor: pointer;
+      color: #cbd5e1;
+    }
+    .tb-icon:hover { background: rgba(255,255,255,0.1); }
+    .tb-icon.active {
+      background: rgba(255,255,255,0.08);
+      border-bottom: 2px solid #60a5fa;
+    }
+
+    /* Compact switch pills */
+    .view-pill {
+      padding: 3px 10px;
+      font-size: 11px;
+      border-radius: 4px;
+      color: #9ca3af;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .view-pill:hover { color: #fff; background: #1f2937; }
+    .view-pill.active {
+      color: #fff;
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.12); opacity: 0.15; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Desktop Switcher Bar -->
+  <header class="h-[34px] bg-[#0b0d10] border-b border-[#262a31] px-3 flex items-center justify-between text-xs z-50">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span class="font-semibold text-slate-200 truncate">GS2.7.7-rc.1 2026.03.03 12:00-60-ZT-60V Security</span>
+      <span class="hidden md:inline text-[10px] text-slate-500 mono">VT60V250812ALVGT</span>
+    </div>
+
+    <div class="flex items-center gap-1 bg-[#14171c] p-0.5 rounded-md border border-[#2a2f38]">
+      <button class="view-pill active" data-view="dual">Dual Monitor View</button>
+      <button class="view-pill" data-view="left">Left Monitor (Map &amp; Control)</button>
+      <button class="view-pill" data-view="right">Right Monitor (Telemetry &amp; Link)</button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="sim-toggle" class="px-2.5 py-1 rounded text-[11px] font-medium bg-emerald-900/50 border border-emerald-600/60 text-emerald-300 hover:bg-emerald-800/60 flex items-center gap-1.5">
+        <span id="sim-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="sim-label">Live Sim: ON</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dual-Monitor Stage -->
+  <main id="desktop-stage">
+
+    <!-- ==================== LEFT MONITOR (MAP & CONTROL) ==================== -->
+    <section id="monitor-left" class="monitor flex flex-col">
+
+      <!-- GCS Window Title Strip -->
+      <div class="h-[20px] bg-[#1b1e23] border-b border-[#2b3038] px-2 flex items-center justify-between text-[9.5px] text-slate-300 shrink-0">
+        <div class="flex items-center gap-2 truncate">
+          <span class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-500/80"></span>
+          <span class="truncate mono">GS2.7.7-rc.1 2026.03.03 12:00-60-ZT-60V Security VT60V250812ALVGT Shutter|exposure:</span>
+        </div>
+        <div class="flex items-center gap-3 text-slate-400">
+          <span>_</span><span>□</span><span class="hover:text-red-400 cursor-pointer">×</span>
+        </div>
+      </div>
+
+      <!-- Top Telemetry Bar -->
+      <div class="bg-[#181a1f] border-b border-[#2c313a] px-1.5 py-1 flex items-center gap-2 overflow-x-auto shrink-0 text-[9px] leading-tight">
+        <!-- Disarm Status Badge -->
+        <div id="status-badge" class="bg-gradient-to-b from-orange-500 to-red-600 text-white font-bold px-2.5 py-1.5 rounded-sm text-[11px] tracking-wide shadow shrink-0 flex items-center gap-1.5 cursor-pointer" title="Click to toggle Arm/Disarm simulation">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span id="status-badge-text">Disarm</span>
+        </div>
+
+        <!-- Telemetry Groups -->
+        <div class="flex items-center gap-2.5 mono shrink-0">
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">DIST:</span><span class="text-emerald-400">492.67Km</span></div>
+            <div><span class="text-slate-400">DTG:</span><span class="text-slate-200">0.00km</span></div>
+            <div><span class="text-slate-400">Time:</span><span class="text-slate-200">00:00:00</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">Task:</span><span class="text-amber-400">6</span></div>
+            <div><span class="text-slate-400">Land:</span><span class="text-amber-400">3</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-emerald-400" id="t-curr">5.30A</span></div>
+            <div><span class="text-emerald-400" id="t-volt">2.88V</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">Hgt:</span><span class="text-emerald-400" id="t-hgt">3.00m</span></div>
+            <div><span class="text-slate-400">THgt:</span><span class="text-slate-200">0.00m</span></div>
+            <div><span class="text-slate-400">VS:</span><span class="text-emerald-400" id="t-vs">0.04m/s</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">AS:</span><span class="text-emerald-400" id="t-as">2.00km/h</span></div>
+            <div><span class="text-slate-400">TS:</span><span class="text-emerald-400">95.00km/h</span></div>
+            <div><span class="text-slate-400">GS:</span><span class="text-emerald-400" id="t-gs">0.02km/h</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">HDis:</span><span class="text-emerald-400">0.78km</span></div>
+            <div><span class="text-slate-400">Yaw:</span><span class="text-slate-200">0.00km</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">RTK:</span><span class="text-amber-400">Pseudo</span></div>
+            <div><span class="text-slate-400">Direct:</span><span class="text-amber-400">Float</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">GpsTime:</span><span class="text-slate-100" id="t-gpstime">17:48:05</span></div>
+            <div><span class="text-slate-400">Time:</span><span class="text-slate-200" id="t-flighttime">04:12:35</span></div>
+            <div><span class="text-slate-400">ToF:</span><span class="text-slate-200">04:02:28</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">FuelMass:</span><span class="text-amber-400">42%</span></div>
+            <div><span class="text-slate-400">RPM:</span><span class="text-slate-200">0</span></div>
+            <div><span class="text-slate-400">Throttle:</span><span class="text-emerald-400">7/13</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2">
+            <div><span class="text-slate-400">H:</span><span class="text-slate-200">5.74km/h</span></div>
+            <div><span class="text-slate-400">V:</span><span class="text-slate-200">-0.12km/h</span></div>
+            <div><span class="text-slate-400">D:</span><span class="text-slate-200">-16.03°</span></div>
+          </div>
+          <div class="border-r border-[#2f3540] pr-2 flex flex-col items-center">
+            <span class="text-emerald-400 font-bold">RC</span>
+            <span class="w-4 h-1.5 bg-emerald-500/80 rounded-sm mt-0.5"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-2">
+            <div><span class="text-slate-400">Dir:</span><span class="text-emerald-400">M0</span></div>
+            <div><span class="text-slate-400">Ass:</span><span class="text-emerald-400">L1</span></div>
+            <div><span class="text-slate-400">UP:</span><span class="text-emerald-400">M0</span></div>
+            <div><span class="text-slate-400">Acc:</span><span class="text-emerald-400">10</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Workspace: Sidebar + Map -->
+      <div class="flex flex-1 min-h-0 relative">
+
+        <!-- Left Vertical Icon Sidebar -->
+        <aside class="w-[46px] bg-[#16191e] border-r border-[#2a2f38] flex flex-col justify-between shrink-0 z-20">
+          <div class="flex flex-col py-1">
+            <button class="side-btn active" title="Device">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L4 7l8 5 8-5-8-5z"/><path d="M4 12l8 5 8-5"/></svg>
+              <span>Device</span>
+            </button>
+            <button class="side-btn" title="TaskWPT">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>
+              <span>TaskWPT</span>
+            </button>
+            <button class="side-btn" title="Airline">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+              <span>Airline</span>
+            </button>
+            <button class="side-btn" title="Safety">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Safety</span>
+            </button>
+            <button class="side-btn" title="Upload">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Upload</span>
+            </button>
+            <button class="side-btn" title="Download">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Download</span>
+            </button>
+            <button class="side-btn" title="SNR">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>
+              <span>SNR</span>
+            </button>
+            <button class="side-btn" title="Payload">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="3"/></svg>
+              <span>Payload</span>
+            </button>
+            <button class="side-btn" title="Tools">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+              <span>Tools</span>
+            </button>
+          </div>
+
+          <div class="border-t border-[#2a2f38] py-1.5 text-center mono text-[8px] space-y-1">
+            <div>
+              <div class="text-slate-400">CPU</div>
+              <div class="text-emerald-400 font-semibold" id="side-cpu">22.4%</div>
+            </div>
+            <div>
+              <div class="text-slate-400">RAM</div>
+              <div class="text-emerald-400 font-semibold" id="side-ram">23.7%</div>
+            </div>
+            <button class="side-btn pt-1" title="Help">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Help</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Interactive Satellite Map Canvas -->
+        <div class="flex-1 relative overflow-hidden bg-[#70634d]" id="map-container">
+          <!-- High-detail procedural terrain SVG -->
+          <svg id="map-svg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+            <defs>
+              <radialGradient id="hill1" cx="35%" cy="25%" r="55%">
+                <stop offset="0%" stop-color="#5d6340"/>
+                <stop offset="60%" stop-color="#7c6d4d"/>
+                <stop offset="100%" stop-color="#9e8762"/>
+              </radialGradient>
+              <radialGradient id="desert1" cx="75%" cy="65%" r="60%">
+                <stop offset="0%" stop-color="#b49d78"/>
+                <stop offset="55%" stop-color="#8b7958"/>
+                <stop offset="100%" stop-color="#5f5841"/>
+              </radialGradient>
+              <radialGradient id="oasis" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#2d4c26"/>
+                <stop offset="70%" stop-color="#4e6137"/>
+                <stop offset="100%" stop-color="#7a6f4c" stop-opacity="0"/>
+              </radialGradient>
+              <filter id="terrainGrain">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" result="noise"/>
+                <feColorMatrix type="matrix" values="0.35 0 0 0 0.25  0 0.32 0 0 0.22  0 0 0.22 0 0.14  0 0 0 0.38 0"/>
+                <feBlend in="SourceGraphic" mode="multiply"/>
+              </filter>
+            </defs>
+
+            <!-- Base terrain patches -->
+            <rect width="1000" height="700" fill="url(#hill1)" />
+            <ellipse cx="780" cy="480" rx="420" ry="320" fill="url(#desert1)" opacity="0.85" />
+            <ellipse cx="220" cy="520" rx="280" ry="200" fill="#8f7a57" opacity="0.7" />
+            <path d="M0,120 Q240,60 440,220 T920,140 L1000,0 L0,0 Z" fill="#4f5637" opacity="0.6" />
+            <path d="M180,290 Q320,210 540,340 T880,450 L1000,700 L0,700 Z" fill="#9a8560" opacity="0.45" />
+            <rect width="1000" height="700" fill="transparent" filter="url(#terrainGrain)" />
+
+            <!-- Oasis vegetation patch -->
+            <ellipse cx="205" cy="390" rx="58" ry="32" fill="url(#oasis)" />
+
+            <!-- Subtle dirt/field grid lines -->
+            <g stroke="#d6c6a5" stroke-opacity="0.22" stroke-width="1" fill="none">
+              <path d="M510,550 L580,480 L670,510 L760,420"/>
+              <path d="M40,420 Q160,360 320,390"/>
+              <path d="M420,100 L480,350 L440,560"/>
+              <path d="M640,180 L610,410 L690,620"/>
+            </g>
+
+            <!-- Primary Highway B30 (yellow road with dark casing) -->
+            <path d="M-10,475 Q140,440 240,375 T480,345 T720,310 T1020,255" stroke="#5a4f2d" stroke-width="9" fill="none" />
+            <path d="M-10,475 Q140,440 240,375 T480,345 T720,310 T1020,255" stroke="#e5c85b" stroke-width="5" fill="none" />
+            <path d="M430,348 Q465,420 490,485 T540,620" stroke="#c8b16a" stroke-width="2.5" fill="none" opacity="0.8" />
+
+            <!-- B30 Road Badges -->
+            <g font-family="Inter, sans-serif" font-size="9" font-weight="700">
+              <rect x="135" y="423" width="24" height="13" rx="2" fill="#e5c85b" stroke="#5a4f2d" stroke-width="0.8"/>
+              <text x="147" y="432.5" text-anchor="middle" fill="#1e1b18">B30</text>
+              <rect x="335" y="346" width="24" height="13" rx="2" fill="#e5c85b" stroke="#5a4f2d" stroke-width="0.8"/>
+              <text x="347" y="355.5" text-anchor="middle" fill="#1e1b18">B30</text>
+              <rect x="595" y="322" width="24" height="13" rx="2" fill="#e5c85b" stroke="#5a4f2d" stroke-width="0.8"/>
+              <text x="607" y="331.5" text-anchor="middle" fill="#1e1b18">B30</text>
+              <rect x="815" y="282" width="24" height="13" rx="2" fill="#e5c85b" stroke="#5a4f2d" stroke-width="0.8"/>
+              <text x="827" y="291.5" text-anchor="middle" fill="#1e1b18">B30</text>
+            </g>
+
+            <!-- Abraham's Oasis Pin -->
+            <g transform="translate(205, 368)">
+              <circle cx="0" cy="0" r="3.5" fill="#fff" stroke="#1e293b" stroke-width="1"/>
+              <rect x="-46" y="-20" width="92" height="15" rx="3" fill="rgba(15,23,42,0.72)"/>
+              <text x="0" y="-9.5" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="600">Abraham's Oasis</text>
+            </g>
+
+            <!-- Blue Concentric Circular Flight Orbit Rings -->
+            <g fill="none" stroke="#1d4ed8" stroke-width="1.35" opacity="0.92">
+              <circle cx="485" cy="215" r="78" />
+              <circle cx="485" cy="215" r="118" />
+              <circle cx="485" cy="215" r="158" stroke-dasharray="4 3" opacity="0.7" />
+              <circle cx="435" cy="260" r="88" stroke="#2563eb" />
+              <circle cx="515" cy="285" r="72" stroke="#2563eb" />
+              <circle cx="490" cy="180" r="145" stroke="#1e40af" opacity="0.7" />
+            </g>
+
+            <!-- Connecting flight path lines -->
+            <polyline points="518,478 485,215 445,270 518,478" fill="none" stroke="#3b82f6" stroke-width="1.4" opacity="0.9" />
+
+            <!-- S1 & L1 Waypoint Markers -->
+            <g transform="translate(445, 270)">
+              <circle r="10" fill="#2563eb" stroke="#e0f2fe" stroke-width="1.6"/>
+              <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">S1</text>
+            </g>
+            <g transform="translate(485, 215)">
+              <circle r="10" fill="#2563eb" stroke="#e0f2fe" stroke-width="1.6"/>
+              <text y="3.5" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="700">L1</text>
+            </g>
+
+            <!-- Landing / Home Cyan Dot -->
+            <circle cx="495" cy="495" r="5" fill="#22d3ee" stroke="#083344" stroke-width="1.5"/>
+
+            <!-- Aircraft / Drone Marker (Cyan triangle) -->
+            <g id="drone-marker" transform="translate(518, 478) rotate(-32)">
+              <circle r="14" fill="rgba(34,211,238,0.18)" stroke="#22d3ee" stroke-width="1" stroke-dasharray="3 2"/>
+              <polygon points="0,-11 9,9 0,4 -9,9" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.8"/>
+            </g>
+          </svg>
+
+          <!-- Drone Floating Dark Info Tooltip -->
+          <div class="absolute left-[49%] top-[56%] -translate-y-1/2 bg-[#111317]/88 border border-slate-600/60 rounded px-2 py-1.5 text-[9.5px] mono text-slate-200 shadow-lg pointer-events-none z-10 backdrop-blur-[1px]">
+            <div class="text-cyan-300 font-semibold">Name:60-ZT-60V Security</div>
+            <div>Status:<span id="map-status" class="text-amber-400">Disarm</span></div>
+            <div>ASL:<span id="map-asl">1858.29m</span></div>
+            <div>AS:<span id="map-as">2.00km/h</span></div>
+            <div>GS:<span id="map-gs">0.02km/h</span></div>
+            <div>Time:<span id="map-time">2026-12-13 17:48:05</span></div>
+          </div>
+
+          <!-- Left Alert Overlay Panel -->
+          <div id="alert-stack" class="absolute top-2 left-2 w-[210px] space-y-1.5 z-20">
+            <div class="bg-[#181b20]/88 border border-slate-700/70 border-l-[3px] border-l-red-500 rounded-r px-2 py-1.5 text-[9.5px] shadow-md backdrop-blur-sm relative">
+              <button class="alert-close absolute top-1 right-1.5 text-slate-400 hover:text-white text-[10px]">×</button>
+              <div class="flex items-center gap-1.5 text-[8.5px] text-slate-400 mono mb-0.5">
+                <span class="bg-red-500/20 text-red-400 px-1 rounded">60</span>
+                <span>2026-12-13 17:48:03</span>
+              </div>
+              <div class="text-red-300 font-medium">Battery low power</div>
+            </div>
+
+            <div class="bg-[#181b20]/88 border border-slate-700/70 border-l-[3px] border-l-amber-400 rounded-r px-2 py-1.5 text-[9.5px] shadow-md backdrop-blur-sm relative">
+              <button class="alert-close absolute top-1 right-1.5 text-slate-400 hover:text-white text-[10px]">×</button>
+              <div class="flex items-center gap-1.5 text-[8.5px] text-slate-400 mono mb-0.5">
+                <span class="bg-amber-500/20 text-amber-300 px-1 rounded">60</span>
+                <span>2026-12-13 17:48:00</span>
+              </div>
+              <div class="text-amber-200 leading-snug">Note: the return mode of the aircraft is the original return</div>
+            </div>
+
+            <div class="bg-[#181b20]/88 border border-slate-700/70 border-l-[3px] border-l-amber-400 rounded-r px-2 py-1.5 text-[9.5px] shadow-md backdrop-blur-sm relative">
+              <button class="alert-close absolute top-1 right-1.5 text-slate-400 hover:text-white text-[10px]">×</button>
+              <div class="flex items-center gap-1.5 text-[8.5px] text-slate-400 mono mb-0.5">
+                <span class="bg-amber-500/20 text-amber-300 px-1 rounded">60</span>
+                <span>2026-12-13 17:48:00</span>
+              </div>
+              <div class="text-amber-200">Takeoff altitude is less than 40 meters</div>
+            </div>
+
+            <div class="bg-[#181b20]/88 border border-slate-700/70 border-l-[3px] border-l-amber-400 rounded-r px-2 py-1.5 text-[9.5px] shadow-md backdrop-blur-sm relative">
+              <button class="alert-close absolute top-1 right-1.5 text-slate-400 hover:text-white text-[10px]">×</button>
+              <div class="flex items-center gap-1.5 text-[8.5px] text-slate-400 mono mb-0.5">
+                <span class="bg-amber-500/20 text-amber-300 px-1 rounded">60</span>
+                <span>2026-12-13 17:48:00</span>
+              </div>
+              <div class="text-amber-200">Preflight check incompleted!</div>
+            </div>
+          </div>
+
+          <!-- Action Log Toast (appears subtly when clicking commands) -->
+          <div id="cmd-toast" class="hidden absolute bottom-10 left-2 bg-[#111317]/92 border border-blue-500/60 text-blue-200 px-2.5 py-1 rounded text-[10px] mono shadow-lg z-30"></div>
+
+          <!-- Top-Right Floating Pod & Artificial Horizon (PFD) -->
+          <div class="absolute top-2 right-2 w-[178px] z-20 flex flex-col gap-1.5">
+            <div class="bg-[#181b20]/90 border border-slate-600/70 rounded shadow-xl overflow-hidden">
+              <div class="h-5 px-2 bg-[#23262a] flex items-center justify-between text-[9.5px] text-slate-200 border-b border-slate-700">
+                <span class="font-semibold">Pod</span>
+                <span class="text-slate-400">⋯</span>
+              </div>
+              <!-- PFD SVG -->
+              <div class="relative bg-[#0f172a] h-[132px] w-full overflow-hidden">
+                <svg id="pfd-svg" viewBox="0 0 200 150" class="w-full h-full">
+                  <g id="pfd-horizon" transform="translate(100, 75) rotate(0) translate(-100, -75)">
+                    <!-- Sky & Ground -->
+                    <rect x="-100" y="-120" width="400" height="195" fill="#1d6fb8" />
+                    <rect x="-100" y="75" width="400" height="200" fill="#2e8b57" />
+                    <line x1="-100" y1="75" x2="300" y2="75" stroke="#ffffff" stroke-width="1.5" />
+                    <!-- Pitch Ladder -->
+                    <g stroke="#ffffff" stroke-width="1" fill="#ffffff" font-size="8" font-family="JetBrains Mono, monospace">
+                      <line x1="75" y1="55" x2="125" y2="55" />
+                      <text x="62" y="58" text-anchor="end">20</text><text x="138" y="58">20</text>
+                      <line x1="85" y1="65" x2="115" y2="65" />
+                      <text x="72" y="68" text-anchor="end">10</text><text x="128" y="68">10</text>
+                      <line x1="85" y1="85" x2="115" y2="85" />
+                      <text x="72" y="88" text-anchor="end">-10</text><text x="128" y="88">-10</text>
+                      <line x1="75" y1="95" x2="125" y2="95" />
+                      <text x="62" y="98" text-anchor="end">-20</text><text x="138" y="98">-20</text>
+                    </g>
+                  </g>
+                  <!-- Roll arc ticks -->
+                  <path d="M55,42 A55,55 0 0,1 145,42" fill="none" stroke="#fff" stroke-width="1" opacity="0.8"/>
+                  <polygon points="100,26 96,19 104,19" fill="#facc15" />
+                  <!-- Fixed Aircraft Reticle -->
+                  <g stroke="#facc15" stroke-width="2" fill="none">
+                    <line x1="66" y1="75" x2="88" y2="75"/>
+                    <line x1="112" y1="75" x2="134" y2="75"/>
+                    <circle cx="100" cy="75" r="2.5" fill="#facc15"/>
+                  </g>
+                  <!-- Left Speed Tape -->
+                  <rect x="0" y="0" width="26" height="150" fill="rgba(0,0,0,0.45)"/>
+                  <text x="13" y="22" text-anchor="middle" fill="#fff" font-size="8" class="mono">95</text>
+                  <text x="13" y="78" text-anchor="middle" fill="#4ade80" font-size="8" class="mono">2</text>
+                  <text x="13" y="142" text-anchor="middle" fill="#cbd5e1" font-size="7">km/h</text>
+                  <!-- Right Altitude Tape -->
+                  <rect x="174" y="0" width="26" height="150" fill="rgba(0,0,0,0.45)"/>
+                  <text x="187" y="22" text-anchor="middle" fill="#fff" font-size="8" class="mono">45</text>
+                  <text x="187" y="78" text-anchor="middle" fill="#4ade80" font-size="8" class="mono">3</text>
+                  <text x="187" y="142" text-anchor="middle" fill="#cbd5e1" font-size="7">m</text>
+                  <!-- Bottom Heading Tape -->
+                  <rect x="26" y="128" width="148" height="22" fill="rgba(0,0,0,0.65)"/>
+                  <g fill="#e2e8f0" font-size="7.5" class="mono" text-anchor="middle">
+                    <text x="42" y="143">130</text>
+                    <text x="66" y="143">150</text>
+                    <text x="100" y="143" fill="#4ade80" font-weight="700">166</text>
+                    <text x="132" y="143">190</text>
+                    <text x="158" y="143">210</text>
+                  </g>
+                </svg>
+              </div>
+              <!-- Green Status Pills -->
+              <div class="grid grid-cols-6 gap-0.5 p-1 bg-[#141619] text-[8px] font-bold mono text-center">
+                <span class="bg-emerald-600/90 text-white rounded-sm py-0.5">GPS</span>
+                <span class="bg-emerald-600/90 text-white rounded-sm py-0.5">IMU</span>
+                <span class="bg-emerald-600/90 text-white rounded-sm py-0.5">MAG</span>
+                <span class="bg-emerald-600/90 text-white rounded-sm py-0.5">BAR</span>
+                <span class="bg-emerald-600/90 text-white rounded-sm py-0.5">RTK</span>
+                <span class="bg-emerald-600/90 text-white rounded-sm py-0.5">AS</span>
+              </div>
+            </div>
+
+            <!-- Search Address & Compass -->
+            <div class="flex items-center gap-1">
+              <input type="text" placeholder="Search Address" class="flex-1 min-w-0 bg-white/90 text-slate-800 placeholder-slate-500 text-[9.5px] px-2 py-1 rounded shadow focus:outline-none focus:ring-1 focus:ring-blue-500" />
+              <div class="w-6 h-6 rounded-full bg-[#181b20]/90 border border-slate-500 flex items-center justify-center text-[9px] text-red-400 font-bold shadow">N</div>
+            </div>
+
+            <!-- Check before takeoff -->
+            <button id="btn-preflight" class="w-full bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 text-white text-[9.5px] font-medium py-1.5 px-2 rounded shadow flex items-center justify-center gap-1.5 border border-blue-400/50">
+              <span>⚡</span> Check before takeoff
+            </button>
+          </div>
+
+          <!-- Bottom-Right Command Grid -->
+          <div class="absolute bottom-8 right-2 w-[212px] bg-[#181b20]/88 border border-slate-600/70 rounded p-1.5 shadow-xl backdrop-blur-sm z-20">
+            <div class="grid grid-cols-5 gap-1">
+              <button class="cmd-btn" data-cmd="Take off"><span>🛫</span><span>Take off</span></button>
+              <button class="cmd-btn" data-cmd="Fixed wing"><span>✈️</span><span>Fixed wing</span></button>
+              <button class="cmd-btn" data-cmd="One click"><span>◉</span><span>One click</span></button>
+              <button class="cmd-btn" data-cmd="Land"><span>🛬</span><span>Land</span></button>
+              <button class="cmd-btn" data-cmd="Change"><span>⇄</span><span>Change</span></button>
+
+              <button class="cmd-btn" data-cmd="Point to"><span>◎</span><span>Point to</span></button>
+              <button class="cmd-btn" data-cmd="Switch"><span>↻</span><span>Switch</span></button>
+              <button class="cmd-btn" data-cmd="Land off"><span>⊘</span><span>Land off</span></button>
+              <button class="cmd-btn" data-cmd="Return"><span>⌂</span><span>Return</span></button>
+              <button class="cmd-btn" data-cmd="Set height"><span>↕</span><span>Set height</span></button>
+
+              <button class="cmd-btn" data-cmd="Hover"><span>⏸</span><span>Hover</span></button>
+              <button class="cmd-btn" data-cmd="Unlock fc"><span>🔓</span><span>Unlock fc</span></button>
+              <button class="cmd-btn" data-cmd="Start"><span>▶</span><span>Start</span></button>
+              <button class="cmd-btn" data-cmd="Turnoff"><span>⏻</span><span>Turnoff</span></button>
+              <button class="cmd-btn" data-cmd="Stop oar"><span>■</span><span>Stop oar</span></button>
+
+              <button class="cmd-btn" data-cmd="Close"><span>✕</span><span>Close</span></button>
+              <button class="cmd-btn" data-cmd="Track"><span>⌖</span><span>Track</span></button>
+              <button class="cmd-btn" data-cmd="Stop track"><span>⊗</span><span>Stop track</span></button>
+              <button class="cmd-btn" data-cmd="Take pic"><span>📷</span><span>Take pic</span></button>
+              <button class="cmd-btn" data-cmd="Shoot"><span>●</span><span>Shoot</span></button>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-1.5 pt-1 border-t border-slate-700/80 text-[8.5px] mono text-slate-300">
+              <div class="flex items-center gap-1">
+                <span>Point:</span>
+                <input type="number" value="1" class="w-8 bg-[#101215] border border-slate-600 rounded px-1 text-center text-white" />
+              </div>
+              <div class="flex items-center gap-1">
+                <span>Height(m):</span>
+                <input type="number" value="100" class="w-11 bg-[#101215] border border-slate-600 rounded px-1 text-center text-white" />
+              </div>
+              <button class="cmd-btn px-2 py-0.5 flex-row" data-cmd="Stop shoot">Stop shoot</button>
+            </div>
+          </div>
+
+          <!-- Bottom Map Coordinates Strip -->
+          <div class="absolute bottom-0 inset-x-0 h-[24px] bg-[#141619]/92 border-t border-slate-700/80 px-2 flex items-center justify-between text-[9.5px] mono z-20">
+            <div class="flex items-center gap-1">
+              <button id="btn-2d" class="px-1.5 py-0.5 rounded bg-blue-600 text-white font-semibold">2D</button>
+              <button id="btn-3d" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">3D</button>
+              <span class="mx-2 text-slate-600">|</span>
+              <span class="text-slate-300">Lng: <span class="text-white">38°15'11.295"</span></span>
+              <span class="ml-2 text-slate-300">Lat: <span class="text-white">14°4'52.378"</span></span>
+              <span class="ml-2 text-slate-300">Alt: <span class="text-white">1875.85</span></span>
+            </div>
+            <div class="flex items-center gap-2 text-slate-400">
+              <span>150m</span>
+              <span class="w-10 h-1 bg-slate-300 inline-block"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT MONITOR (TELEMETRY & LINK) ==================== -->
+    <section id="monitor-right" class="monitor">
+      <div class="win10-rays"></div>
+
+      <!-- WINDOW 1: Detail Data -->
+      <div class="gcs-win" style="left: 6px; top: 6px; width: 355px; max-width: 56%; z-index: 12;">
+        <div class="gcs-win-title">
+          <span class="truncate font-medium">Detail Data 2.7.7-rc.1 2026.03.03 12:00-60-ZT-60V Security</span>
+          <div class="gcs-win-controls flex"><span>_</span><span>□</span><span class="close">×</span></div>
+        </div>
+        <div class="p-1.5 grid grid-cols-2 gap-2 overflow-y-auto max-h-[calc(100vh-110px)]">
+          <!-- Left Column -->
+          <div class="space-y-1">
+            <div class="sec-title">Sensor Status</div>
+            <div class="grid grid-cols-3 gap-1 text-[8.5px]">
+              <div class="flex items-center justify-between bg-[#141619] px-1 py-0.5 border border-slate-700"><span>GPS</span><span class="w-2 h-2 bg-emerald-500 rounded-[1px]"></span></div>
+              <div class="flex items-center justify-between bg-[#141619] px-1 py-0.5 border border-slate-700"><span>IMU</span><span class="w-2 h-2 bg-emerald-500 rounded-[1px]"></span></div>
+              <div class="flex items-center justify-between bg-[#141619] px-1 py-0.5 border border-slate-700"><span>MAG</span><span class="w-2 h-2 bg-emerald-500 rounded-[1px]"></span></div>
+              <div class="flex items-center justify-between bg-[#141619] px-1 py-0.5 border border-slate-700"><span>Baro</span><span class="w-2 h-2 bg-emerald-500 rounded-[1px]"></span></div>
+              <div class="flex items-center justify-between bg-[#141619] px-1 py-0.5 border border-slate-700"><span>RTK</span><span class="w-2 h-2 bg-emerald-500 rounded-[1px]"></span></div>
+              <div class="flex items-center justify-between bg-[#141619] px-1 py-0.5 border border-slate-700"><span>AS</span><span class="w-2 h-2 bg-emerald-500 rounded-[1px]"></span></div>
+            </div>
+
+            <div class="sec-title">Servo</div>
+            <div class="grid grid-cols-2 gap-1 text-[9px]">
+              <div class="flex justify-between items-center"><span class="kv-label">Rudder</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Aileron</span><span class="kv-val">L1</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Elevator</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Throttle</span><span class="kv-val">10</span></div>
+            </div>
+
+            <div class="sec-title">VtolActualServo</div>
+            <div class="grid grid-cols-2 gap-1 text-[9px]">
+              <div class="flex justify-between items-center"><span class="kv-label">Rudder</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Aileron</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Elevator</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Throttle</span><span class="kv-val">13</span></div>
+            </div>
+
+            <div class="sec-title">RotorActualServo</div>
+            <div class="grid grid-cols-2 gap-1 text-[9px]">
+              <div class="flex justify-between items-center"><span class="kv-label">Rudder</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Aileron</span><span class="kv-val">L2</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Elevator</span><span class="kv-val">M0</span></div>
+              <div class="flex justify-between items-center"><span class="kv-label">Throttle</span><span class="kv-val">7</span></div>
+            </div>
+
+            <div class="sec-title">GPS</div>
+            <div class="space-y-0.5 text-[8.5px]">
+              <div class="flex justify-between"><span class="kv-label">Attitude</span><span class="kv-val">R1,D1</span></div>
+              <div class="flex justify-between"><span class="kv-label">TGT Att</span><span class="kv-val">M0,M0</span></div>
+              <div class="flex justify-between"><span class="kv-label">Lon</span><span class="kv-val">38°14'49.333"</span></div>
+              <div class="flex justify-between"><span class="kv-label">Lat</span><span class="kv-val">14°4'44.594"</span></div>
+              <div class="flex justify-between"><span class="kv-label">Altitude</span><span class="kv-val">1858.29</span></div>
+              <div class="flex justify-between"><span class="kv-label">GS</span><span class="kv-val">0.02</span></div>
+              <div class="flex justify-between"><span class="kv-label">PDOP</span><span class="kv-val">0.00</span></div>
+              <div class="flex justify-between"><span class="kv-label">GPS count</span><span class="kv-val">25</span></div>
+              <div class="flex justify-between"><span class="kv-label">GPS time</span><span class="kv-val" id="dd-gpstime">2026-12-13 17:48:05</span></div>
+            </div>
+
+            <div class="sec-title">RTK</div>
+            <div class="grid grid-cols-2 gap-1 text-[8.5px]">
+              <div class="flex justify-between"><span class="kv-label">PVT</span><span class="kv-val warn">Pseudo</span></div>
+              <div class="flex justify-between"><span class="kv-label">ATT</span><span class="kv-val warn">Float</span></div>
+              <div class="flex justify-between"><span class="kv-label">Diffage</span><span class="kv-val">8s</span></div>
+              <div class="flex justify-between"><span class="kv-label">Course</span><span class="kv-val">0.0</span></div>
+              <div class="flex justify-between"><span class="kv-label">Ant1</span><span class="kv-val">Normal</span></div>
+              <div class="flex justify-between"><span class="kv-label">Sig</span><span class="kv-val">63</span></div>
+              <div class="flex justify-between"><span class="kv-label">Ant2</span><span class="kv-val">Normal</span></div>
+              <div class="flex justify-between"><span class="kv-label">Sig</span><span class="kv-val">63</span></div>
+            </div>
+
+            <div class="sec-title">Radar</div>
+            <div class="grid grid-cols-3 gap-1 text-[8.5px]">
+              <div class="flex flex-col"><span class="kv-label">Ground</span><span class="kv-val">0.0</span></div>
+              <div class="flex flex-col"><span class="kv-label">Hand</span><span class="kv-val">-</span></div>
+              <div class="flex flex-col"><span class="kv-label">Tail</span><span class="kv-val">-</span></div>
+            </div>
+
+            <div class="sec-title">BMS</div>
+            <div class="grid grid-cols-2 gap-1 text-[8.5px]">
+              <div class="flex justify-between"><span class="kv-label">Temp</span><span class="kv-val">-</span></div>
+              <div class="flex justify-between"><span class="kv-label">BAT</span><span class="kv-val">-</span></div>
+              <div class="flex justify-between"><span class="kv-label">Curr</span><span class="kv-val">-</span></div>
+              <div class="flex justify-between"><span class="kv-label">Volt</span><span class="kv-val">-</span></div>
+              <div class="flex justify-between"><span class="kv-label">SOC</span><span class="kv-val">-</span></div>
+              <button class="bg-[#2c313a] hover:bg-[#3a414d] border border-slate-600 rounded-[1px] text-[8.5px] text-slate-200">BMS info</button>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="space-y-1">
+            <div class="sec-title">IMU</div>
+            <div class="flex justify-between text-[8.5px]">
+              <span class="kv-label">IMU Number</span><span class="kv-val">1</span>
+            </div>
+            <div class="flex items-center justify-between text-[8.5px]">
+              <span class="kv-label">IMU Sta</span>
+              <div class="flex gap-0.5"><span class="kv-val ok">OK</span><span class="kv-val ok">OK</span><span class="kv-val ok">OK</span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-[8.5px]">
+              <div class="flex justify-between"><span class="kv-label">Pre-Vib</span><span class="kv-val ok">0</span></div>
+              <div class="flex justify-between"><span class="kv-label">Pre-Shk</span><span class="kv-val ok">0</span></div>
+              <div class="flex justify-between"><span class="kv-label">Lt-Vib</span><span class="kv-val ok">0</span></div>
+              <div class="flex justify-between"><span class="kv-label">Lt-Shk</span><span class="kv-val ok">0</span></div>
+            </div>
+            <table class="w-full text-[8px] mono border-collapse mt-1">
+              <thead><tr class="text-slate-400"><th></th><th>R</th><th>P</th><th>Y</th></tr></thead>
+              <tbody class="text-center">
+                <tr><td class="text-left text-slate-400">Att 1</td><td class="kv-val">R1.208</td><td class="kv-val">D1.209</td><td class="kv-val">163.835</td></tr>
+                <tr><td class="text-left text-slate-400">Att 2</td><td class="kv-val">R0.477</td><td class="kv-val">D1.143</td><td class="kv-val">163.585</td></tr>
+                <tr><td class="text-left text-slate-400">Att 3</td><td class="kv-val">R1.480</td><td class="kv-val">D1.360</td><td class="kv-val">163.323</td></tr>
+                <tr><td class="text-left text-slate-400">Att 4</td><td class="kv-val">R1.322</td><td class="kv-val">U2.308</td><td class="kv-val">0.563</td></tr>
+              </tbody>
+            </table>
+            <div class="grid grid-cols-2 gap-1 text-[8.5px] pt-0.5">
+              <div class="flex justify-between"><span class="kv-label">Pod ang</span><span class="kv-val">0.04</span></div>
+              <div class="flex justify-between"><span class="kv-label">Code</span><span class="kv-val">1.58</span></div>
+            </div>
+
+            <div class="sec-title">SPEED</div>
+            <table class="w-full text-[8px] mono border-collapse">
+              <thead><tr class="text-slate-400"><th></th><th>E</th><th>N</th><th>U</th></tr></thead>
+              <tbody class="text-center">
+                <tr><td class="text-left text-slate-400">Spd 1</td><td class="kv-val ok">0.005</td><td class="kv-val ok">-0.005</td><td class="kv-val ok">0.043</td></tr>
+                <tr><td class="text-left text-slate-400">Spd 2</td><td class="kv-val">0.007</td><td class="kv-val">-0.007</td><td class="kv-val">12.500</td></tr>
+                <tr><td class="text-left text-slate-400">Spd 3</td><td class="kv-val">0.004</td><td class="kv-val">-0.002</td><td class="kv-val">-0.006</td></tr>
+                <tr><td class="text-left text-slate-400">GS</td><td class="kv-val">-0.008</td><td class="kv-val">-0.001</td><td class="kv-val">-0.006</td></tr>
+                <tr><td class="text-left text-slate-400">Acc 1</td><td class="kv-val ok">-0.152</td><td class="kv-val ok">-0.207</td><td class="kv-val ok">9.811</td></tr>
+                <tr><td class="text-left text-slate-400">Acc 2</td><td class="kv-val">0.000</td><td class="kv-val">0.000</td><td class="kv-val">0.000</td></tr>
+                <tr><td class="text-left text-slate-400">Acc 3</td><td class="kv-val">0.000</td><td class="kv-val">1111.0</td><td class="kv-val">0.000</td></tr>
+                <tr><td class="text-left text-slate-400">Mag</td><td class="kv-val">165.311</td><td class="kv-val">163.810</td><td class="kv-val">10.000</td></tr>
+                <tr><td class="text-left text-slate-400">AS</td><td class="kv-val">0.000</td><td class="kv-val">-0.002</td><td class="kv-val">0.000</td></tr>
+              </tbody>
+            </table>
+
+            <div class="sec-title">Other</div>
+            <div class="grid grid-cols-2 gap-1 text-[8.5px]">
+              <div class="flex justify-between"><span class="kv-label">Rotor V</span><span class="kv-val ok">2.88</span></div>
+              <div class="flex justify-between"><span class="kv-label">Servo V</span><span class="kv-val">1.58</span></div>
+              <div class="flex justify-between"><span class="kv-label">FW Volt</span><span class="kv-val ok">2.88</span></div>
+              <div class="flex justify-between"><span class="kv-label">Fire V</span><span class="kv-val">0.00</span></div>
+              <div class="flex justify-between"><span class="kv-label">FC Volt</span><span class="kv-val ok">28.27</span></div>
+              <div class="flex justify-between"><span class="kv-label">Parach</span><span class="kv-val">OFF</span></div>
+              <div class="flex justify-between"><span class="kv-label">ADSB</span><span class="kv-val">Normal</span></div>
+              <div class="flex justify-between"><span class="kv-label">MagBias</span><span class="kv-val">12.96</span></div>
+              <div class="flex justify-between col-span-2"><span class="kv-label">Version</span><span class="kv-val">20251009</span></div>
+              <div class="flex justify-between col-span-2"><span class="kv-label">SD cap</span><span class="kv-val">57.17 GB</span></div>
+              <div class="flex justify-between col-span-2 items-center">
+                <span class="kv-label">SD %</span>
+                <div class="flex items-center gap-1">
+                  <span class="kv-val warn">95%</span>
+                  <button class="bg-[#2c313a] hover:bg-[#3a414d] border border-slate-600 px-1 rounded-[1px] text-[8px]">Format SD</button>
+                </div>
+              </div>
+              <div class="flex justify-between"><span class="kv-label">SBUS1</span><span class="kv-val">-</span></div>
+              <div class="flex justify-between"><span class="kv-label">SBUS2</span><span class="kv-val">-</span></div>
+            </div>
+            <div class="flex gap-1 pt-1">
+              <button class="flex-1 bg-[#2c313a] hover:bg-[#3a414d] border border-slate-600 py-0.5 rounded-[1px] text-[8px]">Auxiliary landing</button>
+              <button class="flex-1 bg-[#2c313a] hover:bg-[#3a414d] border border-slate-600 py-0.5 rounded-[1px] text-[8px]">DEM return params</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WINDOW 2: Null antenna -->
+      <div class="gcs-win" style="left: 368px; top: 6px; width: 225px; z-index: 13;">
+        <div class="gcs-win-title">
+          <span class="truncate font-medium">Null antenna-60-ZT-60V Security</span>
+          <div class="gcs-win-controls flex"><span>_</span><span>□</span><span class="close">×</span></div>
+        </div>
+        <div class="p-1.5 grid grid-cols-2 gap-1 text-[8.5px]">
+          <div class="flex justify-between items-center"><span class="kv-label">States</span><span class="kv-val warn">Single</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">UTC</span><span class="kv-val">9:48:5:400</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Age</span><span class="kv-val">Invalid</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">GpsNum</span><span class="kv-val">32</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Lon</span><span class="kv-val">38.2470366E</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">HDOP</span><span class="kv-val">0.8</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Lat</span><span class="kv-val">14.0790311N</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">GS dir</span><span class="kv-val">308.1</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Alt</span><span class="kv-val">1855.704</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">GS</span><span class="kv-val">0.006</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">ES</span><span class="kv-val">-0.003</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Data1</span><span class="kv-val">-0.003</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">NS</span><span class="kv-val">0.005</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Data2</span><span class="kv-val">0.005</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Sky spd</span><span class="kv-val">0.003</span></div>
+          <div class="flex justify-between items-center"><span class="kv-label">Data3</span><span class="kv-val">0.000</span></div>
+        </div>
+      </div>
+
+      <!-- WINDOW 3: Engine data--ZS -->
+      <div class="gcs-win" style="left: 368px; top: 215px; width: 280px; z-index: 14;">
+        <div class="gcs-win-title">
+          <span class="truncate font-medium">Engine data--ZS</span>
+          <div class="gcs-win-controls flex"><span>_</span><span>□</span><span class="close">×</span></div>
+        </div>
+        <div class="bg-[#23262a] border-b border-slate-700 px-2 py-0.5 flex items-center gap-3 text-[8.5px] mono text-slate-300">
+          <span>File</span>
+          <span>RX: <span class="text-emerald-400" id="eng-rx">154472</span></span>
+          <span>Parse: <span class="text-emerald-400" id="eng-parse">154472</span></span>
+          <span>Error: <span class="text-amber-400">631</span></span>
+        </div>
+        <div class="p-1.5 space-y-1.5 text-[8.5px]">
+          <div class="sec-title">Param display</div>
+          <div class="grid grid-cols-2 gap-1">
+            <div class="flex justify-between items-center"><span class="kv-label">Eng RPM:</span><span class="kv-val ok">0</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">Pump rpm:</span><span class="kv-val ok">0</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">cyl temp 1:</span><span class="kv-val ok" id="eng-c1">86.5°C</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">cyl temp 2:</span><span class="kv-val ok">85.5°C</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">Envi temp:</span><span class="kv-val ok">30.7°C</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">Thro open:</span><span class="kv-val ok">12.7%</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">ECU vol:</span><span class="kv-val ok">12.5 V</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">pres:</span><span class="kv-val ok">82.0 kPa</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">Curr cons:</span><span class="kv-val ok">5443 g</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">fuel pres:</span><span class="kv-val err">2.254 Bar</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">cyl 1 time:</span><span class="kv-val ok">0.00 ms</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">Air rail pres:</span><span class="kv-val ok">0.000 Bar</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">cyl 2 time:</span><span class="kv-val ok">0.00 ms</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">Air inje:</span><span class="kv-val ok">0.00 ms</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">fuel angle:</span><span class="kv-val ok">-190.0 CrA</span></div>
+            <div class="flex justify-between items-center"><span class="kv-label">spark angle:</span><span class="kv-val ok">-11.0 CrA</span></div>
+            <div class="flex justify-between items-center col-span-2"><span class="kv-label">Fuel oil con:</span><span class="kv-val ok">0 g/h</span></div>
+          </div>
+
+          <div class="sec-title">ECU alarm</div>
+          <div class="space-y-1">
+            <div class="flex justify-between items-center">
+              <span class="kv-label">Err Code:</span>
+              <span class="kv-val err w-28">112</span>
+            </div>
+            <div class="flex justify-between items-start gap-2">
+              <span class="kv-label">Err Des:</span>
+              <span class="kv-val err flex-1 whitespace-normal text-[8px]">Mismatched fault of differential pres between oil and gas</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WINDOW 4: Link status -->
+      <div class="gcs-win" style="right: 6px; top: 6px; width: 320px; max-width: 52%; z-index: 11;">
+        <div class="gcs-win-title">
+          <span class="truncate font-medium">Link status 2.7.7-rc.1 2026.03.03 12:00-60-ZT-60V Security</span>
+          <div class="gcs-win-controls flex"><span>_</span><span>□</span><span class="close">×</span></div>
+        </div>
+        <!-- Menu Bar -->
+        <div class="bg-[#23262a] border-b border-slate-700 px-2 py-0.5 flex items-center gap-2.5 text-[8.5px] text-slate-300">
+          <span>File</span><span>Mode Switch</span><span>Query</span><span>Tools</span><span>Settings</span><span>AF</span><span>Help</span>
+        </div>
+        <!-- Blue gradient topology canvas -->
+        <div class="relative p-2 h-[310px]" style="background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 45%, #0284c7 100%);">
+          <!-- Legend & Debug Button -->
+          <div class="flex items-start justify-between">
+            <div class="text-[8px] space-y-0.5 bg-slate-900/35 px-1.5 py-1 rounded border border-white/15">
+              <div class="font-semibold text-white">Signal strength</div>
+              <div class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-400 inline-block"></span><span class="text-slate-100">Extremely strong</span></div>
+              <div class="flex items-center gap-1"><span class="w-3 h-0.5 bg-green-300 inline-block"></span><span class="text-slate-100">Strong (&lt;15)</span></div>
+              <div class="flex items-center gap-1"><span class="w-3 h-0.5 bg-yellow-300 inline-block"></span><span class="text-slate-100">In general (&lt;9)</span></div>
+              <div class="flex items-center gap-1"><span class="w-3 h-0.5 bg-orange-400 inline-block"></span><span class="text-slate-100">Weak (&lt;4)</span></div>
+              <div class="flex items-center gap-1"><span class="w-3 h-0.5 bg-red-500 inline-block"></span><span class="text-slate-100">Extremely weak (&lt;-2)</span></div>
+            </div>
+            <button class="bg-blue-500 hover:bg-blue-400 text-white text-[9px] font-medium px-4 py-1 rounded shadow border border-blue-300/60">Debug</button>
+          </div>
+
+          <!-- SVG Connecting Lines -->
+          <svg viewBox="0 0 300 200" class="w-full h-[185px] mt-1">
+            <!-- Left edge: PAD to REPEAT -->
+            <line x1="150" y1="36" x2="72" y2="145" stroke="#4ade80" stroke-width="2"/>
+            <text x="86" y="88" fill="#ffffff" font-size="7.2" transform="rotate(-54 86 88)" class="mono">S(11) R(-98/-100) D(0.4Km)</text>
+            <!-- Right edge: PAD to UAV -->
+            <line x1="150" y1="36" x2="228" y2="145" stroke="#4ade80" stroke-width="2"/>
+            <text x="165" y="68" fill="#ffffff" font-size="7.2" transform="rotate(54 165 68)" class="mono">S(11) R(-31.5/-34) D(0.0Km)</text>
+            <!-- Bottom edge: REPEAT to UAV -->
+            <line x1="72" y1="145" x2="228" y2="145" stroke="#22c55e" stroke-width="2"/>
+            <text x="150" y="156" text-anchor="middle" fill="#ffffff" font-size="7.2" class="mono">S(12) R(-44.5/-47.5) D(0.3Km)</text>
+          </svg>
+
+          <!-- Top Node: PAD-Off-line -->
+          <div class="absolute top-[74px] left-1/2 -translate-x-1/2 w-[138px] bg-slate-400/85 border border-slate-300 rounded px-1.5 py-1 text-[7.5px] text-slate-900 shadow-lg">
+            <div class="flex justify-between font-bold text-[8.5px]"><span>PAD-Off-line</span><span>57°C</span></div>
+            <div class="mono text-[7px] text-slate-800">Baseline Noise:-82.5dBm | -86dBm</div>
+            <div class="mono text-[7px] text-slate-800">Band Width:5KB/s | 338KB/s</div>
+            <div class="mono text-[7px] text-slate-800">SNR:Min:10.9dB | Avg:22.5dB | Max:28.5dB</div>
+          </div>
+
+          <!-- Bottom-Left Node: REPEAT -->
+          <div class="absolute bottom-2 left-2 w-[142px] bg-white/95 border border-orange-300 rounded px-1.5 py-1 text-[7.5px] text-slate-800 shadow-lg">
+            <div class="flex justify-between font-bold text-[8.5px] text-orange-600"><span>REPEAT</span><span>54°C</span></div>
+            <div class="mono text-[7px]">Baseline Noise:-98.5dBm | -101dBm</div>
+            <div class="mono text-[7px]">Band Width:853B/s | 1KB/s</div>
+            <div class="mono text-[7px]">SNR:Min:10.9dB | Avg:15.7dB | Max:28.8dB</div>
+          </div>
+
+          <!-- Bottom-Right Node: UAV(210) -->
+          <div class="absolute bottom-2 right-2 w-[142px] bg-white/95 border border-sky-300 rounded px-1.5 py-1 text-[7.5px] text-slate-800 shadow-lg">
+            <div class="flex justify-between font-bold text-[8.5px] text-sky-700"><span>UAV(210)</span><span>48°C</span></div>
+            <div class="mono text-[7px]">Baseline Noise:-97dBm | -96.5dBm</div>
+            <div class="mono text-[7px]">Band Width:300KB/s | 12KB/s</div>
+            <div class="mono text-[7px]">SNR:Min:11dB | Avg:19dB | Max:23.9dB</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== WINDOWS BOTTOM TASKBAR ==================== -->
+  <footer id="taskbar">
+    <div class="flex items-center gap-1">
+      <!-- Windows Start Icon -->
+      <div class="tb-icon" title="Start">
+        <svg class="w-4 h-4 fill-white" viewBox="0 0 24 24"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>
+      </div>
+      <!-- Search -->
+      <div class="tb-icon" title="Search">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <!-- Pinned Icons -->
+      <div class="tb-icon" title="Edge"><span class="text-sky-400 font-bold text-xs">e</span></div>
+      <div class="tb-icon" title="File Explorer"><span class="text-amber-400 text-xs">📁</span></div>
+      <div class="tb-icon active" title="GCS Client"><span class="text-blue-400 font-bold text-xs">✈</span></div>
+      <div class="tb-icon" title="Telemetry"><span class="text-emerald-400 text-xs">▣</span></div>
+      <div class="tb-icon" title="Link Status"><span class="text-cyan-400 text-xs">◈</span></div>
+    </div>
+
+    <!-- System Tray -->
+    <div class="flex items-center gap-3 text-[10px] text-slate-300">
+      <span class="cursor-pointer hover:text-white">^</span>
+      <span title="Network">🌐</span>
+      <span title="Volume">🔊</span>
+      <span class="font-medium tracking-wide">ENG</span>
+      <div class="text-right leading-tight mono text-[9.5px] pl-1 border-l border-slate-700">
+        <div>5:48 PM</div>
+        <div class="text-slate-400">12/13/2026</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 1. View Switcher (Dual / Left / Right)
+    const viewButtons = document.querySelectorAll('.view-pill');
+    viewButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        viewButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.view;
+        document.body.classList.remove('view-left', 'view-right');
+        if (mode === 'left') document.body.classList.add('view-left');
+        if (mode === 'right') document.body.classList.add('view-right');
+      });
+    });
+
+    // 2. Draggable Sub-Windows on Right Monitor
+    let zIndexCounter = 20;
+    document.querySelectorAll('.gcs-win').forEach(win => {
+      const titleBar = win.querySelector('.gcs-win-title');
+      win.addEventListener('mousedown', () => {
+        win.style.zIndex = ++zIndexCounter;
+      });
+      titleBar.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.gcs-win-controls')) return;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const rect = win.getBoundingClientRect();
+        const parentRect = win.parentElement.getBoundingClientRect();
+        const origLeft = rect.left - parentRect.left;
+        const origTop = rect.top - parentRect.top;
+
+        function onMove(ev) {
+          win.style.left = Math.max(0, origLeft + ev.clientX - startX) + 'px';
+          win.style.top = Math.max(0, origTop + ev.clientY - startY) + 'px';
+          win.style.right = 'auto';
+        }
+        function onUp() {
+          window.removeEventListener('mousemove', onMove);
+          window.removeEventListener('mouseup', onUp);
+        }
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      });
+
+      // Window close button hides window
+      const closeBtn = win.querySelector('.close');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          win.style.display = 'none';
+        });
+      }
+    });
+
+    // 3. Alert dismissal
+    document.querySelectorAll('.alert-close').forEach(btn => {
+      btn.addEventListener('click', () => btn.parentElement.remove());
+    });
+
+    // 4. Command Grid Toast Logger
+    const toast = document.getElementById('cmd-toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = `[GCS] ${msg}`;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    document.querySelectorAll('.cmd-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.cmd || btn.innerText.trim();
+        showToast(`Command sent → ${cmd}`);
+      });
+    });
+
+    document.getElementById('btn-preflight').addEventListener('click', () => {
+      showToast('Preflight check: GPS/IMU/MAG/BAR/RTK OK. Warning: Battery low.');
+    });
+
+    // Toggle Arm / Disarm simulation on badge click
+    let isArmed = false;
+    document.getElementById('status-badge').addEventListener('click', () => {
+      isArmed = !isArmed;
+      const badge = document.getElementById('status-badge');
+      const txt = document.getElementById('status-badge-text');
+      const mapStatus = document.getElementById('map-status');
+      if (isArmed) {
+        badge.className = 'bg-gradient-to-b from-emerald-500 to-emerald-700 text-white font-bold px-2.5 py-1.5 rounded-sm text-[11px] tracking-wide shadow shrink-0 flex items-center gap-1.5 cursor-pointer';
+        txt.textContent = 'Armed';
+        mapStatus.textContent = 'Armed';
+        mapStatus.className = 'text-emerald-400';
+        showToast('Aircraft status changed → ARMED (simulated)');
+      } else {
+        badge.className = 'bg-gradient-to-b from-orange-500 to-red-600 text-white font-bold px-2.5 py-1.5 rounded-sm text-[11px] tracking-wide shadow shrink-0 flex items-center gap-1.5 cursor-pointer';
+        txt.textContent = 'Disarm';
+        mapStatus.textContent = 'Disarm';
+        mapStatus.className = 'text-amber-400';
+        showToast('Aircraft status changed → DISARM');
+      }
+    });
+
+    // 2D / 3D toggle
+    document.getElementById('btn-2d').addEventListener('click', (e) => {
+      e.target.className = 'px-1.5 py-0.5 rounded bg-blue-600 text-white font-semibold';
+      document.getElementById('btn-3d').className = 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300';
+    });
+    document.getElementById('btn-3d').addEventListener('click', (e) => {
+      e.target.className = 'px-1.5 py-0.5 rounded bg-blue-600 text-white font-semibold';
+      document.getElementById('btn-2d').className = 'px-1.5 py-0.5 rounded bg-slate-800 text-slate-300';
+      showToast('Map projection switched to 3D (preview)');
+    });
+
+    // 5. Live Simulation Loop (GPS clock, subtle jitter, PFD breathing)
+    let simActive = true;
+    let simSec = 5;
+    let rxCount = 154472;
+    let tick = 0;
+
+    function fmtTime(secOffset) {
+      const total = 17 * 3600 + 48 * 60 + secOffset;
+      const h = String(Math.floor(total / 3600) % 24).padStart(2, '0');
+      const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+      const s = String(total % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    const simToggle = document.getElementById('sim-toggle');
+    simToggle.addEventListener('click', () => {
+      simActive = !simActive;
+      document.getElementById('sim-label').textContent = `Live Sim: ${simActive ? 'ON' : 'OFF'}`;
+      document.getElementById('sim-dot').className = simActive
+        ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse'
+        : 'w-1.5 h-1.5 rounded-full bg-slate-500';
+    });
+
+    setInterval(() => {
+      if (!simActive) return;
+      tick++;
+      simSec++;
+      rxCount += Math.floor(Math.random() * 4) + 1;
+
+      const tStr = fmtTime(simSec);
+      document.getElementById('t-gpstime').textContent = tStr;
+      document.getElementById('dd-gpstime').textContent = `2026-12-13 ${tStr}`;
+      document.getElementById('map-time').textContent = `2026-12-13 ${tStr}`;
+      document.getElementById('eng-rx').textContent = rxCount;
+      document.getElementById('eng-parse').textContent = rxCount;
+
+      // Subtle telemetry jitter
+      const jitter = (base, amp, dec = 2) => (base + (Math.random() - 0.5) * amp).toFixed(dec);
+      document.getElementById('t-curr').textContent = `${jitter(5.30, 0.14)}A`;
+      document.getElementById('t-hgt').textContent = `${jitter(3.00, 0.08)}m`;
+      document.getElementById('t-as').textContent = `${jitter(2.00, 0.12)}km/h`;
+      document.getElementById('map-as').textContent = document.getElementById('t-as').textContent;
+      document.getElementById('side-cpu').textContent = `${jitter(22.4, 1.4, 1)}%`;
+      document.getElementById('eng-c1').textContent = `${jitter(86.5, 0.6, 1)}°C`;
+
+      // Gentle PFD artificial horizon breathing
+      const roll = Math.sin(tick * 0.4) * 1.4;
+      const pitch = Math.cos(tick * 0.3) * 1.2;
+      document.getElementById('pfd-horizon').setAttribute(
+        'transform',
+        `translate(100, ${75 + pitch}) rotate(${roll.toFixed(2)}) translate(-100, -75)`
+      );
+    }, 1000);
+  </script>
+</body>
+</html>
